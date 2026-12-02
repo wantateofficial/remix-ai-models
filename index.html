@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>두 음원 리믹스 AI 모델 정리</title>
+<style>
+  :root{
+    --bg:#fafaf9; --fg:#1c1917; --muted:#78716c; --line:#e7e5e4; --card:#ffffff;
+    --g:#2563eb; --o:#059669; --p:#d97706; --s:#64748b; --r:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141414; --fg:#f5f5f4; --muted:#a8a29e; --line:#2e2e2e; --card:#1c1c1c;
+      --g:#60a5fa; --o:#34d399; --p:#fbbf24; --s:#94a3b8; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+  main{max-width:980px;margin:0 auto;padding:48px 20px 80px}
+  h1{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+  h2{font-size:20px;letter-spacing:-.01em;margin:56px 0 6px}
+  .sub{color:var(--muted);margin:0 0 4px}
+  .small{font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 0;font-size:13px;color:var(--muted)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .g{background:var(--g)} .o{background:var(--o)} .p{background:var(--p)} .s{background:var(--s)}
+
+  /* pipeline */
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px;counter-reset:st}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;position:relative}
+  .step .n{font-size:12px;color:var(--muted)}
+  .step .t{font-weight:650;font-size:16px;margin:2px 0 4px}
+  .step .d{font-size:13px;color:var(--muted);margin-bottom:10px}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;margin:0 4px 4px 0;border:1px solid var(--line)}
+  .tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
+  .tag.g{color:var(--g);background:transparent} .tag.o{color:var(--o);background:transparent}
+  .tag.p{color:var(--p);background:transparent} .tag.s{color:var(--s);background:transparent}
+  .io{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;font-size:14px}
+  .pill{border:1px dashed var(--line);border-radius:999px;padding:6px 14px;background:var(--card)}
+  .arrow{color:var(--muted)}
+  .out{border:1.5px solid var(--o);color:var(--o);font-weight:600}
+
+  /* tables */
+  .tw{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+  table{border-collapse:collapse;width:100%;min-width:640px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:650}
+  .star{color:var(--o);font-weight:700}
+
+  /* combos */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .card h3{margin:0 0 2px;font-size:16px}
+  .card .cost{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .chain{font-size:13.5px;line-height:1.9}
+  .chain span{white-space:nowrap}
+  .note{margin-top:56px;padding:16px;border-left:3px solid var(--p);background:var(--card);border-radius:0 var(--r) var(--r) 0;font-size:14px}
+  a{color:var(--g)}
+  ul.src{font-size:13px;color:var(--muted);padding-left:18px}
+  footer{margin-top:40px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>두 음원을 섞어 조화로운 음악 만들기</h1>
+  <p class="sub">앱/디바이스에 쓸 수 있는 AI 모델 한눈에 보기</p>
+  <p class="small">2026년 12월 기준 조사 · 원테이트</p>
+  <div class="legend">
+    <span><i class="dot g"></i>Google</span>
+    <span><i class="dot o"></i>오픈소스 (무료)</span>
+    <span><i class="dot p"></i>유료 API</span>
+    <span><i class="dot s"></i>AI 아닌 일반 도구</span>
+  </div>
+
+  <h2>1. 전체 흐름</h2>
+  <p class="sub">"두 곡 넣으면 바로 섞어주는" 모델은 없어요. 아래 5단계를 연결해서 만들어요.</p>
+
+  <div class="io">
+    <span class="pill">음원 A</span><span class="pill">음원 B</span><span class="arrow">→</span>
+    <span class="small">아래 5단계</span><span class="arrow">→</span>
+    <span class="pill out">조화로운 리믹스</span>
+  </div>
+
+  <div class="flow">
+    <div class="step">
+      <div class="n">STEP 1</div><div class="t">쪼개기</div>
+      <div class="d">보컬, 드럼, 베이스, 나머지 악기로 분리</div>
+      <span class="tag o">Demucs</span><span class="tag p">ElevenLabs</span><span class="tag p">Music.AI</span>
+    </div>
+    <div class="step">
+      <div class="n">STEP 2</div><div class="t">분석하기</div>
+      <div class="d">키(조), 빠르기(BPM), 박자, 곡 구조 파악</div>
+      <span class="tag o">allin1</span>
+    </div>
+    <div class="step">
+      <div class="n">STEP 3</div><div class="t">맞추기</div>
+      <div class="d">한 곡의 키와 빠르기를 다른 곡에 맞춤</div>
+      <span class="tag s">Rubber Band</span>
+    </div>
+    <div class="step">
+      <div class="n">STEP 4</div><div class="t">궁합 보기</div>
+      <div class="d">어떤 조각끼리 잘 어울리는지 점수화</div>
+      <span class="tag o">COCOLA</span>
+    </div>
+    <div class="step">
+      <div class="n">STEP 5</div><div class="t">다듬기</div>
+      <div class="d">어색한 이음새를 AI로 새로 만들거나 스타일 통일</div>
+      <span class="tag g">Lyria</span><span class="tag g">Magenta RT 2</span><span class="tag p">ElevenLabs</span><span class="tag p">Stable Audio</span>
+    </div>
+  </div>
+  <p class="small" style="margin-top:12px">참고: STEP 1, 2, 4를 묶은 오픈소스 연구 <a href="https://arxiv.org/abs/2508.06516" target="_blank">AutoMashup (2025)</a>이 있어 뼈대로 쓰기 좋아요.</p>
+
+  <h2>2. Google 쪽 모델</h2>
+  <p class="sub">Google Labs의 MusicFX DJ와 같은 기술을 개발자가 API로 쓸 수 있어요.</p>
+  <div class="tw"><table>
+    <tr><th>이름</th><th>형태</th><th>하는 일</th><th>우리 프로젝트에서</th></tr>
+    <tr><td><b>Lyria RealTime</b></td><td><span class="tag g">Gemini API</span><br><span class="small">유료 · 실험 단계</span></td>
+      <td>텍스트로 방향을 바꿔가며 연주곡을 실시간으로 계속 생성</td><td>두 곡 사이 전환 구간, 배경 반주</td></tr>
+    <tr><td><b>Lyria 3.5 / 3 Clip</b></td><td><span class="tag g">Gemini API</span></td>
+      <td>텍스트나 이미지로 곡 생성 (Clip 30초, 3.5는 몇 분)</td><td>인트로, 아웃트로, 루프</td></tr>
+    <tr><td><b>Magenta RealTime 2</b> <span class="star">추천</span></td><td><span class="tag o">오픈소스</span><br><span class="small">Apache-2.0</span></td>
+      <td>텍스트, <b>오디오</b>, MIDI로 조종하는 실시간 생성. 맥북에서 직접 돌아가요 (반응 약 0.2초)</td><td>디바이스 제품에 가장 적합. 두 곡을 넣어 스타일 섞기</td></tr>
+  </table></div>
+
+  <h2>3. 단계별 모델 비교</h2>
+  <div class="tw"><table>
+    <tr><th>단계</th><th>모델</th><th>구분</th><th>한 줄 설명</th></tr>
+    <tr><td>쪼개기</td><td><b>Demucs v4</b></td><td><span class="tag o">무료</span></td><td>가장 많이 쓰는 음원 분리 모델</td></tr>
+    <tr><td></td><td><b>ElevenLabs 분리 API</b></td><td><span class="tag p">유료</span></td><td>파일 올리면 분리된 파일 묶음으로 받음</td></tr>
+    <tr><td></td><td><b>Music.AI</b></td><td><span class="tag p">유료</span></td><td>분리, 채보 등 50개 넘는 오디오 기능</td></tr>
+    <tr><td>분석하기</td><td><b>allin1</b></td><td><span class="tag o">무료</span></td><td>박자, 빠르기, 곡 구조(벌스/코러스) 분석</td></tr>
+    <tr><td>맞추기</td><td><b>Rubber Band</b></td><td><span class="tag s">일반 도구</span></td><td>음질 손상 적게 키와 빠르기 변경</td></tr>
+    <tr><td>궁합 보기</td><td><b>COCOLA</b></td><td><span class="tag o">무료</span></td><td>두 조각이 같이 들었을 때 어울리는지 점수</td></tr>
+    <tr><td>다듬기</td><td><b>ElevenLabs Music v2.5</b></td><td><span class="tag p">유료</span></td><td>곡 일부는 그대로 두고 일부 구간만 다시 생성. 상업 사용 범위 넓음</td></tr>
+    <tr><td></td><td><b>Stable Audio 2.5</b></td><td><span class="tag p">유료</span></td><td>기존 소리를 넣고 다른 스타일로 변환 (변화 정도 조절 가능)</td></tr>
+    <tr><td></td><td><b>Lyria / Magenta RT 2</b></td><td><span class="tag g">Google</span></td><td>위 2번 표 참고</td></tr>
+  </table></div>
+
+  <h2>4. 추천 조합</h2>
+  <div class="cards">
+    <div class="card"><h3>MVP</h3><div class="cost">전부 무료 · 가장 빠르게 시작</div>
+      <div class="chain"><span>Demucs</span> → <span>allin1</span> → <span>Rubber Band</span> → <span>섞기</span> → <span>COCOLA 점수</span></div></div>
+    <div class="card"><h3>품질 업</h3><div class="cost">MVP + 유료 API 일부</div>
+      <div class="chain">MVP 결과에서 <span>이음새 구간만</span> → <span>ElevenLabs 또는 Stable Audio</span>로 다시 생성</div></div>
+    <div class="card"><h3>디바이스 / 라이브</h3><div class="cost">오픈소스 · 인터넷 없이 동작</div>
+      <div class="chain"><span>Magenta RT 2</span>를 기기에서 실행 → <span>두 곡을 오디오로 입력</span> → 실시간 스타일 섞기</div></div>
+    <div class="card"><h3>Google 중심</h3><div class="cost">Gemini API 키 하나로</div>
+      <div class="chain"><span>Lyria RealTime</span>로 두 곡을 잇는 반주 생성 + <span>Lyria 3.5</span>로 인트로/아웃트로</div></div>
+  </div>
+
+  <div class="note"><b>주의</b> 상용 서비스라면 원곡 저작권이 모델 선택보다 큰 문제예요. 사용자가 올린 곡을 섞는 구조라면 이용약관을 미리 정리해 두세요.</div>
+
+  <h2>출처</h2>
+  <ul class="src">
+    <li><a href="https://ai.google.dev/gemini-api/docs/realtime-music-generation" target="_blank">Lyria RealTime (Gemini API 문서)</a></li>
+    <li><a href="https://ai.google.dev/gemini-api/docs/music-generation" target="_blank">Lyria 3.5 (Gemini API 문서)</a></li>
+    <li><a href="https://magenta.withgoogle.com/magenta-realtime-2" target="_blank">Magenta RealTime 2 발표</a> · <a href="https://github.com/magenta/magenta-realtime" target="_blank">GitHub</a></li>
+    <li><a href="https://github.com/facebookresearch/demucs" target="_blank">Demucs</a></li>
+    <li><a href="https://arxiv.org/abs/2508.06516" target="_blank">AutoMashup 논문 (Demucs + allin1 + COCOLA)</a></li>
+    <li><a href="https://elevenlabs.io/docs/eleven-api/guides/how-to/music/inpainting" target="_blank">ElevenLabs 음악 인페인팅</a> · <a href="https://elevenlabs.io/docs/api-reference/music/separate-stems" target="_blank">음원 분리 API</a></li>
+    <li><a href="https://docs.stability.ai/stable-audio" target="_blank">Stable Audio (Stability AI)</a></li>
+    <li><a href="https://music.ai/platform/api/" target="_blank">Music.AI API</a></li>
+  </ul>
+  <footer>원테이트 내부 검토용 자료</footer>
+</main>
+</body>
+</html>
